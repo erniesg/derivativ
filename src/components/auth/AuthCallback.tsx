@@ -31,7 +31,7 @@ export function AuthCallback() {
     try {
       // Check if there's pending form data from the landing page
       const pendingFormData = sessionStorage.getItem('pendingFormData')
-      const redirectTo = sessionStorage.getItem('authRedirectTo') || '/dashboard'
+      let redirectTo = sessionStorage.getItem('authRedirectTo') || '/dashboard'
 
       // Try to fetch existing backend profile first
       let backendProfile = await AuthService.fetchBackendProfile()
@@ -93,6 +93,11 @@ export function AuthCallback() {
       sessionStorage.removeItem('pendingFormData')
       sessionStorage.removeItem('authRedirectTo')
 
+      // Override redirect for teachers if no specific redirect was set
+      if (finalUserData?.role === 'teacher' && redirectTo === '/dashboard') {
+        redirectTo = '/teacher/generate'
+      }
+
       // Navigate to the intended destination
       navigate(redirectTo, { replace: true })
 
@@ -107,7 +112,10 @@ export function AuthCallback() {
       // Clean up and redirect
       sessionStorage.removeItem('pendingFormData')
       sessionStorage.removeItem('authRedirectTo')
-      navigate('/dashboard', { replace: true })
+      
+      // Redirect teachers to generate page if using default fallback
+      const fallbackRedirect = defaultData.user?.role === 'teacher' ? '/teacher/generate' : '/dashboard'
+      navigate(fallbackRedirect, { replace: true })
     } finally {
       setProfileLoading(false)
     }
